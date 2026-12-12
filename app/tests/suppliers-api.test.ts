@@ -5,7 +5,7 @@ const { query } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { query },
+  getDb: () => ({ query }),
 }));
 
 import { GET } from "@/app/api/suppliers/route";

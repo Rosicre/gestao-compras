@@ -1,24 +1,24 @@
 import { Pool } from "pg";
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("A variável DATABASE_URL não foi configurada.");
-}
-
-const globalForPostgres = globalThis as unknown as {
+const globalForPostgres = globalThis as typeof globalThis & {
   postgresPool?: Pool;
 };
 
-export const db =
-  globalForPostgres.postgresPool ??
-  new Pool({
-    connectionString,
-    ssl: {
-      rejectUnauthorized: false,
-    },
-  });
+export function getDb(): Pool {
+  const connectionString = process.env.DATABASE_URL;
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPostgres.postgresPool = db;
+  if (!connectionString) {
+    throw new Error("A variável DATABASE_URL não foi configurada.");
+  }
+
+  if (!globalForPostgres.postgresPool) {
+    globalForPostgres.postgresPool = new Pool({
+      connectionString,
+      ssl: {
+        rejectUnauthorized: false,
+      },
+    });
+  }
+
+  return globalForPostgres.postgresPool;
 }

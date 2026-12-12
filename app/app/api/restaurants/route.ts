@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
-    const result = await db.query(
+    const result = await getDb().query(
       "SELECT * FROM restaurants ORDER BY created_at DESC",
     );
 

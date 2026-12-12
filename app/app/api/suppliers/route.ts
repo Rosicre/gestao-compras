@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
-    const result = await db.query(
+    const result = await getDb().query(
       `SELECT
         id,
         restaurant_id,
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await db.query(
+    const result = await getDb().query(
       `INSERT INTO suppliers (
         restaurant_id,
         name,
@@ -139,7 +139,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const result = await db.query(
+    const result = await getDb().query(
       `UPDATE suppliers
        SET
          name = $1,
