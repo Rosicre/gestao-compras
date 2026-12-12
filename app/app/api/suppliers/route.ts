@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { ACTIVE_RESTAURANT_ID } from "@/lib/restaurant";
 
 export async function GET() {
   try {
@@ -16,7 +17,9 @@ export async function GET() {
         status,
         created_at
       FROM suppliers
+      WHERE restaurant_id = $1
       ORDER BY name ASC`,
+      [ACTIVE_RESTAURANT_ID],
     );
 
     return NextResponse.json({
@@ -37,21 +40,13 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const {
-      restaurant_id,
-      name,
-      trade_name,
-      cnpj,
-      contact_name,
-      phone,
-      email,
-    } = body;
+    const { name, trade_name, cnpj, contact_name, phone, email } = body;
 
-    if (!restaurant_id || !name?.trim()) {
+    if (!name?.trim()) {
       return NextResponse.json(
         {
           sucesso: false,
-          mensagem: "Restaurante e nome do fornecedor são obrigatórios.",
+          mensagem: "O nome do fornecedor é obrigatório.",
         },
         { status: 400 },
       );
@@ -70,7 +65,7 @@ export async function POST(request: Request) {
       VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING *`,
       [
-        restaurant_id,
+        ACTIVE_RESTAURANT_ID,
         name.trim(),
         trade_name?.trim() || null,
         cnpj?.replace(/\D/g, "") || null,
@@ -117,23 +112,14 @@ export async function PATCH(request: Request) {
   try {
     const body = await request.json();
 
-    const {
-      id,
-      restaurant_id,
-      name,
-      trade_name,
-      cnpj,
-      contact_name,
-      phone,
-      email,
-      status,
-    } = body;
+    const { id, name, trade_name, cnpj, contact_name, phone, email, status } =
+      body;
 
-    if (!id || !restaurant_id || !name?.trim()) {
+    if (!id || !name?.trim()) {
       return NextResponse.json(
         {
           sucesso: false,
-          mensagem: "ID, restaurante e nome do fornecedor são obrigatórios.",
+          mensagem: "ID e nome do fornecedor são obrigatórios.",
         },
         { status: 400 },
       );
@@ -162,7 +148,7 @@ export async function PATCH(request: Request) {
         email?.trim() || null,
         status === "inactive" ? "inactive" : "active",
         id,
-        restaurant_id,
+        ACTIVE_RESTAURANT_ID,
       ],
     );
 

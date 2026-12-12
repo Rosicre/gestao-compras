@@ -9,8 +9,10 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { GET, PATCH, POST } from "@/app/api/products/route";
+import { ACTIVE_RESTAURANT_ID } from "@/lib/restaurant";
 
-const restaurantId = "4e5dd272-7252-4cab-8d1e-517b0ee4bc71";
+const restaurantId = ACTIVE_RESTAURANT_ID;
+const otherRestaurantId = "9e5dd272-7252-4cab-8d1e-517b0ee4bc71";
 const productId = "5e5dd272-7252-4cab-8d1e-517b0ee4bc71";
 const product = {
   id: productId,
@@ -44,12 +46,12 @@ describe("/api/products", () => {
   });
 
   describe("GET", () => {
-    it("returns products belonging to the requested restaurant", async () => {
+    it("returns products scoped to the active restaurant, ignoring the query ID", async () => {
       query.mockResolvedValue({ rows: [product] });
 
       const response = await GET(
         new Request(
-          `http://localhost/api/products?restaurant_id=${restaurantId}`,
+          `http://localhost/api/products?restaurant_id=${otherRestaurantId}`,
         ),
       );
 
@@ -64,23 +66,10 @@ describe("/api/products", () => {
       expect(query.mock.calls[0][1]).toEqual([restaurantId]);
     });
 
-    it("rejects a missing or invalid restaurant ID", async () => {
-      const response = await GET(
-        new Request("http://localhost/api/products?restaurant_id=invalid"),
-      );
-
-      expect(response.status).toBe(400);
-      expect(query).not.toHaveBeenCalled();
-    });
-
     it("returns a generic error when the database query fails", async () => {
       query.mockRejectedValue(new Error("internal database detail"));
 
-      const response = await GET(
-        new Request(
-          `http://localhost/api/products?restaurant_id=${restaurantId}`,
-        ),
-      );
+      const response = await GET();
 
       expect(response.status).toBe(500);
       const responseBody = await response.json();
@@ -96,12 +85,12 @@ describe("/api/products", () => {
   });
 
   describe("POST", () => {
-    it("creates a product and trims its name and unit", async () => {
+    it("creates a product in the active restaurant even if the client sends another ID", async () => {
       query.mockResolvedValue({ rows: [product] });
 
       const response = await POST(
         jsonRequest("POST", {
-          restaurant_id: restaurantId,
+          restaurant_id: otherRestaurantId,
           name: "  Arroz  ",
           unit: " kg ",
         }),
@@ -123,8 +112,6 @@ describe("/api/products", () => {
     });
 
     it.each([
-      [{ name: "Arroz", unit: "kg" }],
-      [{ restaurant_id: "invalid", name: "Arroz", unit: "kg" }],
       [{ restaurant_id: restaurantId, name: "  ", unit: "kg" }],
       [{ restaurant_id: restaurantId, name: "Arroz", unit: "  " }],
     ])("rejects missing or invalid required fields: %o", async (body) => {
@@ -187,13 +174,13 @@ describe("/api/products", () => {
   });
 
   describe("PATCH", () => {
-    it("updates a product scoped to its restaurant", async () => {
+    it("updates only within the active restaurant and ignores the client restaurant ID", async () => {
       query.mockResolvedValue({ rows: [inactiveProduct], rowCount: 1 });
 
       const response = await PATCH(
         jsonRequest("PATCH", {
           id: productId,
-          restaurant_id: restaurantId,
+          restaurant_id: otherRestaurantId,
           name: "  Arroz integral  ",
           unit: " pacote ",
           status: "inactive",
@@ -216,6 +203,9 @@ describe("/api/products", () => {
         productId,
         restaurantId,
       ]);
+      expect(query.mock.calls[0][0].split("WHERE")[0]).not.toContain(
+        "restaurant_id",
+      );
     });
 
     it("preserves inactive status when the request omits status", async () => {
@@ -225,7 +215,6 @@ describe("/api/products", () => {
       const response = await PATCH(
         jsonRequest("PATCH", {
           id: productId,
-          restaurant_id: restaurantId,
           name: "Arroz integral",
           unit: "kg",
         }),
@@ -325,13 +314,13 @@ describe("/api/products", () => {
       expect(query).not.toHaveBeenCalled();
     });
 
-    it("returns not found when the product does not belong to the restaurant", async () => {
+    it("returns 404 when the product does not belong to the active restaurant", async () => {
       query.mockResolvedValue({ rows: [], rowCount: 0 });
 
       const response = await PATCH(
         jsonRequest("PATCH", {
           id: productId,
-          restaurant_id: restaurantId,
+          restaurant_id: otherRestaurantId,
           name: "Arroz",
           unit: "kg",
           status: "active",
@@ -343,6 +332,7 @@ describe("/api/products", () => {
         sucesso: false,
         mensagem: "Produto não encontrado.",
       });
+      expect(query.mock.calls[0][1].slice(-1)).toEqual([restaurantId]);
     });
 
     it.each([
