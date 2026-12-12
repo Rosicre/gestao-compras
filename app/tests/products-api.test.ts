@@ -69,7 +69,7 @@ describe("/api/products", () => {
     it("returns a generic error when the database query fails", async () => {
       query.mockRejectedValue(new Error("internal database detail"));
 
-      const response = await GET();
+      const response = await GET(new Request("http://localhost/api/products"));
 
       expect(response.status).toBe(500);
       const responseBody = await response.json();
