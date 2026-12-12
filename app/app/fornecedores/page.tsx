@@ -1,4 +1,5 @@
 "use client";
+import { ACTIVE_RESTAURANT_ID } from "@/lib/restaurant";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
@@ -34,8 +35,6 @@ export default function FornecedoresPage() {
     email: "",
     status: "active",
   });
-
-  const restaurantId = "4e5dd272-7252-4cab-8d1e-517b0ee4bc71";
 
   async function loadSuppliers() {
     try {
@@ -137,7 +136,7 @@ export default function FornecedoresPage() {
         },
         body: JSON.stringify({
           ...form,
-          restaurant_id: restaurantId,
+          restaurant_id: ACTIVE_RESTAURANT_ID,
           ...(editingSupplierId ? { id: editingSupplierId } : {}),
         }),
       });

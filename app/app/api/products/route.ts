@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { ACTIVE_RESTAURANT_ID } from "@/lib/restaurant";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,18 +41,8 @@ async function readJsonObject(request: Request): Promise<JsonObject | null> {
   }
 }
 
-export async function GET(request: Request) {
-  const restaurantId = new URL(request.url).searchParams.get("restaurant_id");
-
-  if (!isUuid(restaurantId)) {
-    return NextResponse.json(
-      {
-        sucesso: false,
-        mensagem: "Um ID de restaurante válido é obrigatório.",
-      },
-      { status: 400 },
-    );
-  }
+export async function GET(_request: Request) {
+  void _request;
 
   try {
     const result = await getDb().query(
@@ -66,7 +57,7 @@ export async function GET(request: Request) {
       FROM public.products
       WHERE restaurant_id = $1
       ORDER BY name ASC`,
-      [restaurantId],
+      [ACTIVE_RESTAURANT_ID],
     );
 
     return NextResponse.json({
@@ -93,11 +84,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const { restaurant_id: restaurantId, name, unit } = body;
+  const { name, unit } = body;
   const status = body.status === undefined ? "active" : body.status;
 
   if (
-    !isUuid(restaurantId) ||
     typeof name !== "string" ||
     !name.trim() ||
     typeof unit !== "string" ||
@@ -107,7 +97,7 @@ export async function POST(request: Request) {
       {
         sucesso: false,
         mensagem:
-          "Restaurante, nome e unidade do produto são obrigatórios e devem ser válidos.",
+          "Nome e unidade do produto são obrigatórios e devem ser válidos.",
       },
       { status: 400 },
     );
@@ -133,7 +123,7 @@ export async function POST(request: Request) {
       )
       VALUES ($1, $2, $3, $4)
       RETURNING *`,
-      [restaurantId, name.trim(), unit.trim(), status],
+      [ACTIVE_RESTAURANT_ID, name.trim(), unit.trim(), status],
     );
 
     return NextResponse.json(
@@ -171,7 +161,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const { id, restaurant_id: restaurantId, name, unit } = body;
+  const { id, name, unit } = body;
   let status: ProductStatus | null = null;
 
   if (body.status !== undefined) {
@@ -188,11 +178,11 @@ export async function PATCH(request: Request) {
     status = body.status;
   }
 
-  if (!isUuid(id) || !isUuid(restaurantId)) {
+  if (!isUuid(id)) {
     return NextResponse.json(
       {
         sucesso: false,
-        mensagem: "ID do produto e ID do restaurante devem ser válidos.",
+        mensagem: "O ID do produto deve ser válido.",
       },
       { status: 400 },
     );
@@ -224,7 +214,7 @@ export async function PATCH(request: Request) {
        WHERE id = $4
          AND restaurant_id = $5
        RETURNING *`,
-      [name.trim(), unit.trim(), status, id, restaurantId],
+      [name.trim(), unit.trim(), status, id, ACTIVE_RESTAURANT_ID],
     );
 
     if (result.rowCount === 0) {
