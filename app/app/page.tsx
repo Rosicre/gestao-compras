@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 const menuItems = [
   "Visão geral",
@@ -71,18 +72,23 @@ export default function Home() {
             Menu principal
           </p>
 
-          {menuItems.map((item) => (
-            <div
-              key={item}
-              className={`mb-1 cursor-pointer rounded-lg px-4 py-3 text-sm transition ${
-                item === "Visão geral"
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              {item}
-            </div>
-          ))}
+          {menuItems.map((item) => {
+            const className = `mb-1 cursor-pointer rounded-lg px-4 py-3 text-sm transition ${
+              item === "Visão geral"
+                ? "bg-blue-600 text-white"
+                : "text-slate-300 hover:bg-slate-800 hover:text-white"
+            }`;
+
+            return item === "Produtos" ? (
+              <Link key={item} href="/produtos" className={className}>
+                {item}
+              </Link>
+            ) : (
+              <div key={item} className={className}>
+                {item}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="border-t border-slate-700 p-4 text-xs text-slate-400">
@@ -123,15 +129,26 @@ export default function Home() {
               ["Produtos", "Cadastro de produtos e unidades."],
               ["Cotações", "Comparação de preços entre fornecedores."],
               ["Pedidos", "Acompanhamento dos pedidos de compra."],
-            ].map(([title, description]) => (
-              <div
-                key={title}
-                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-              >
-                <h4 className="font-semibold text-slate-800">{title}</h4>
-                <p className="mt-2 text-sm text-slate-500">{description}</p>
-              </div>
-            ))}
+            ].map(([title, description]) => {
+              const cardContent = (
+                <>
+                  <h4 className="font-semibold text-slate-800">{title}</h4>
+                  <p className="mt-2 text-sm text-slate-500">{description}</p>
+                </>
+              );
+              const className =
+                "rounded-xl border border-slate-200 bg-white p-6 shadow-sm";
+
+              return title === "Produtos" ? (
+                <Link key={title} href="/produtos" className={className}>
+                  {cardContent}
+                </Link>
+              ) : (
+                <div key={title} className={className}>
+                  {cardContent}
+                </div>
+              );
+            })}
           </section>
 
           {/* RESTAURANTES CADASTRADOS */}
