@@ -26,33 +26,36 @@ export default function ProdutosPage() {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const loadProducts = useCallback(async (isActive = () => true) => {
-    try {
-      const response = await fetch("/api/products");
-      const data = await response.json();
+  const loadProducts = useCallback(
+    async (isActive: () => boolean = () => true) => {
+      try {
+        const response = await fetch("/api/products");
+        const data = await response.json();
 
-      if (!response.ok || !data.sucesso) {
-        throw new Error(data.mensagem || "Erro ao carregar produtos.");
-      }
+        if (!response.ok || !data.sucesso) {
+          throw new Error(data.mensagem || "Erro ao carregar produtos.");
+        }
 
-      if (isActive()) {
-        setProducts(data.produtos);
-        setError("");
+        if (isActive()) {
+          setProducts(data.produtos);
+          setError("");
+        }
+        return true;
+      } catch (err) {
+        if (isActive()) {
+          setError(
+            err instanceof Error ? err.message : "Erro ao carregar produtos.",
+          );
+        }
+        return false;
+      } finally {
+        if (isActive()) {
+          setLoading(false);
+        }
       }
-      return true;
-    } catch (err) {
-      if (isActive()) {
-        setError(
-          err instanceof Error ? err.message : "Erro ao carregar produtos.",
-        );
-      }
-      return false;
-    } finally {
-      if (isActive()) {
-        setLoading(false);
-      }
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
