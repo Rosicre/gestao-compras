@@ -1,8 +1,7 @@
 "use client";
-import { ACTIVE_RESTAURANT_ID } from "@/lib/restaurant";
 import Link from "next/link";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Supplier = {
   id: string;
@@ -36,30 +35,8 @@ export default function FornecedoresPage() {
     status: "active",
   });
 
-  async function loadSuppliers() {
-    try {
-      const response = await fetch("/api/suppliers");
-      const data = await response.json();
-
-      if (!response.ok || !data.sucesso) {
-        throw new Error(data.mensagem || "Erro ao carregar fornecedores.");
-      }
-
-      setSuppliers(data.fornecedores);
-      setError("");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erro ao carregar fornecedores.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    let active = true;
-
-    async function fetchSuppliers() {
+  const loadSuppliers = useCallback(
+    async (isActive: () => boolean = () => true) => {
       try {
         const response = await fetch("/api/suppliers");
         const data = await response.json();
@@ -68,31 +45,38 @@ export default function FornecedoresPage() {
           throw new Error(data.mensagem || "Erro ao carregar fornecedores.");
         }
 
-        if (active) {
+        if (isActive()) {
           setSuppliers(data.fornecedores);
           setError("");
         }
+        return true;
       } catch (err) {
-        if (active) {
+        if (isActive()) {
           setError(
             err instanceof Error
               ? err.message
               : "Erro ao carregar fornecedores.",
           );
         }
+        return false;
       } finally {
-        if (active) {
+        if (isActive()) {
           setLoading(false);
         }
       }
-    }
+    },
+    [],
+  );
 
-    fetchSuppliers();
+  useEffect(() => {
+    let active = true;
+
+    void Promise.resolve().then(() => loadSuppliers(() => active));
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadSuppliers]);
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
@@ -124,6 +108,7 @@ export default function FornecedoresPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const wasEditing = Boolean(editingSupplierId);
     setSaving(true);
     setMessage("");
     setError("");
@@ -136,7 +121,6 @@ export default function FornecedoresPage() {
         },
         body: JSON.stringify({
           ...form,
-          restaurant_id: ACTIVE_RESTAURANT_ID,
           ...(editingSupplierId ? { id: editingSupplierId } : {}),
         }),
       });
@@ -147,7 +131,7 @@ export default function FornecedoresPage() {
       }
 
       setMessage(
-        editingSupplierId
+        wasEditing
           ? "Fornecedor atualizado com sucesso!"
           : "Fornecedor cadastrado com sucesso!",
       );
@@ -165,14 +149,74 @@ export default function FornecedoresPage() {
       });
 
       setShowForm(false);
-      await loadSuppliers();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Erro ao cadastrar fornecedor.",
       );
-    } finally {
       setSaving(false);
+      return;
     }
+
+    const refreshed = await loadSuppliers();
+    if (!refreshed) {
+      setError(
+        "Os dados foram salvos, mas não foi possível atualizar a listagem. Tente recarregá-la.",
+      );
+    }
+    setSaving(false);
+  }
+
+  async function handleToggleStatus(supplier: Supplier) {
+    setSaving(true);
+    setMessage("");
+    setError("");
+    const nextStatus = supplier.status === "active" ? "inactive" : "active";
+
+    try {
+      const response = await fetch("/api/suppliers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: supplier.id,
+          name: supplier.name,
+          trade_name: supplier.trade_name,
+          cnpj: supplier.cnpj,
+          contact_name: supplier.contact_name,
+          phone: supplier.phone,
+          email: supplier.email,
+          status: nextStatus,
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.sucesso) {
+        throw new Error(
+          data.mensagem || "Erro ao atualizar situação do fornecedor.",
+        );
+      }
+
+      setMessage(
+        nextStatus === "active"
+          ? "Fornecedor ativado com sucesso!"
+          : "Fornecedor inativado com sucesso!",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Erro ao atualizar situação do fornecedor.",
+      );
+      setSaving(false);
+      return;
+    }
+
+    const refreshed = await loadSuppliers();
+    if (!refreshed) {
+      setError(
+        "A situação do fornecedor foi alterada, mas não foi possível atualizar a listagem. Tente recarregá-la.",
+      );
+    }
+    setSaving(false);
   }
 
   const inputClass =
@@ -208,6 +252,7 @@ export default function FornecedoresPage() {
           </div>
 
           <button
+            disabled={saving}
             onClick={() => {
               setShowForm(!showForm);
               setEditingSupplierId(null);
@@ -257,6 +302,7 @@ export default function FornecedoresPage() {
                   name="name"
                   value={form.name}
                   onChange={handleChange}
+                  disabled={saving}
                   required
                   className={inputClass}
                   placeholder="Nome da empresa"
@@ -269,6 +315,7 @@ export default function FornecedoresPage() {
                   name="trade_name"
                   value={form.trade_name}
                   onChange={handleChange}
+                  disabled={saving}
                   className={inputClass}
                   placeholder="Nome fantasia"
                 />
@@ -280,6 +327,7 @@ export default function FornecedoresPage() {
                   name="cnpj"
                   value={form.cnpj}
                   onChange={handleChange}
+                  disabled={saving}
                   className={inputClass}
                   placeholder="Somente números ou com pontuação"
                 />
@@ -291,6 +339,7 @@ export default function FornecedoresPage() {
                   name="contact_name"
                   value={form.contact_name}
                   onChange={handleChange}
+                  disabled={saving}
                   className={inputClass}
                   placeholder="Responsável comercial"
                 />
@@ -302,6 +351,7 @@ export default function FornecedoresPage() {
                   name="phone"
                   value={form.phone}
                   onChange={handleChange}
+                  disabled={saving}
                   className={inputClass}
                   placeholder="Telefone ou WhatsApp"
                 />
@@ -314,6 +364,7 @@ export default function FornecedoresPage() {
                   type="email"
                   value={form.email}
                   onChange={handleChange}
+                  disabled={saving}
                   className={inputClass}
                   placeholder="contato@fornecedor.com.br"
                 />
@@ -324,6 +375,7 @@ export default function FornecedoresPage() {
                 <select
                   name="status"
                   value={form.status}
+                  disabled={saving}
                   onChange={(event) =>
                     setForm((previous) => ({
                       ...previous,
@@ -403,16 +455,30 @@ export default function FornecedoresPage() {
                         {supplier.phone || "-"}
                       </td>
                       <td className="px-6 py-4">
-                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            supplier.status === "active"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
                           {supplier.status === "active" ? "Ativo" : "Inativo"}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="flex flex-wrap gap-2 px-6 py-4">
                         <button
                           onClick={() => handleEdit(supplier)}
-                          className="rounded-lg border border-blue-300 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                          disabled={saving}
+                          className="rounded-lg border border-blue-300 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
                         >
                           Editar
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(supplier)}
+                          disabled={saving}
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {supplier.status === "active" ? "Inativar" : "Ativar"}
                         </button>
                       </td>
                     </tr>

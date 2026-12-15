@@ -79,7 +79,11 @@ export default function Home() {
                 : "text-slate-300 hover:bg-slate-800 hover:text-white"
             }`;
 
-            return item === "Produtos" ? (
+            return item === "Fornecedores" ? (
+              <Link key={item} href="/fornecedores" className={className}>
+                {item}
+              </Link>
+            ) : item === "Produtos" ? (
               <Link key={item} href="/produtos" className={className}>
                 {item}
               </Link>
@@ -139,7 +143,15 @@ export default function Home() {
               const className =
                 "rounded-xl border border-slate-200 bg-white p-6 shadow-sm";
 
-              return title === "Produtos" ? (
+              return title === "Fornecedores" ? (
+                <Link
+                  key={title}
+                  href="/fornecedores"
+                  className={`${className} block`}
+                >
+                  {cardContent}
+                </Link>
+              ) : title === "Produtos" ? (
                 <Link key={title} href="/produtos" className={className}>
                   {cardContent}
                 </Link>
